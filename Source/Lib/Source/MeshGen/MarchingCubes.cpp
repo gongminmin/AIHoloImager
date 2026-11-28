@@ -497,7 +497,7 @@ namespace AIHoloImager
                     GpuResourceFlag::ShaderResource | GpuResourceFlag::UnorderedAccess | GpuResourceFlag::IndexBuffer |
                         GpuResourceFlag::Structured,
                     "mesh_indices_buff");
-                GpuUnorderedAccessView mesh_vertices_uav(gpu_system, mesh_vertices_buff, sizeof(float));
+                GpuUnorderedAccessView mesh_vertices_uav(gpu_system, mesh_vertices_buff, sizeof(glm::vec3));
                 GpuUnorderedAccessView mesh_indices_uav(gpu_system, mesh_indices_buff, sizeof(uint32_t));
 
                 std::tuple<std::string_view, const GpuConstantBufferView*> cbvs[] = {

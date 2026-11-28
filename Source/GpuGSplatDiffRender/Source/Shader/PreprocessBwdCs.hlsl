@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Minmin Gong
 //
 
-#include "GSplatUtils.hlslh"
 #include "Sh.hlslh"
 
 static const uint32_t BlockDim = 256;
@@ -34,10 +33,10 @@ StructuredBuffer<float2> grad_screen_pos_buff;
 StructuredBuffer<float3> grad_color_buff;
 StructuredBuffer<float3> grad_conic_2d_buff;
 
-RWStructuredBuffer<float> grad_positions_buff;
-RWStructuredBuffer<float> grad_scales_buff;
+RWStructuredBuffer<float3> grad_positions_buff;
+RWStructuredBuffer<float3> grad_scales_buff;
 RWStructuredBuffer<float4> grad_rotations_buff;
-RWStructuredBuffer<float> grad_shs_buff;
+RWStructuredBuffer<float3> grad_shs_buff;
 RWStructuredBuffer<float> grad_opacities_buff;
 
 float3 DNormVDV(float3 v, float3 dv)
@@ -170,7 +169,7 @@ void ComputeCov2D(float3 pos_os, float2 focal, float2 tan_fov, float kernel_size
     grad_position = mul(float3(dl_dtx, dl_dty, dl_dtz), w_mtx);
 }
 
-void ComputeColorFromSh(uint32_t index, uint32_t sh_degrees, float3 pos_os, float3 eye_pos_os, uint32_t3 clamped, inout float3 grad_position, RWStructuredBuffer<float> grad_shs_buff)
+void ComputeColorFromSh(uint32_t index, uint32_t sh_degrees, float3 pos_os, float3 eye_pos_os, uint32_t3 clamped, inout float3 grad_position, RWStructuredBuffer<float3> grad_shs_buff)
 {
     const float3 dir_orig = pos_os - eye_pos_os;
     const float3 dir = normalize(dir_orig);
@@ -185,7 +184,7 @@ void ComputeColorFromSh(uint32_t index, uint32_t sh_degrees, float3 pos_os, floa
 
     for (uint32_t c = 0; c < num_coeffs; ++c)
     {
-        WriteFloat3(grad_shs_buff, sh_offset + c, basis[c] * dl_drgb);
+        grad_shs_buff[sh_offset + c] = basis[c] * dl_drgb;
     }
 
     float3 drgb_dx = 0;
@@ -320,11 +319,11 @@ void main(uint32_t3 dtid : SV_DispatchThreadID)
 
     const uint32_t3 clamped = (clamped_buff[index] >> uint32_t3(0, 1, 2)) & 1U;
     ComputeColorFromSh(index, sh_degrees, pos_os, eye_pos_os, clamped, grad_position, grad_shs_buff);
-    WriteFloat3(grad_positions_buff, index, grad_position);
+    grad_positions_buff[index] = grad_position;
 
     float3 grad_scale;
     float4 grad_rotation;
     ComputeCov3D(scale_buff[index], rotation_buff[index], grad_cov_3d, grad_scale, grad_rotation);
-    WriteFloat3(grad_scales_buff, index, grad_scale);
+    grad_scales_buff[index] = grad_scale;
     grad_rotations_buff[index] = grad_rotation;
 }

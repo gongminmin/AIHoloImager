@@ -32,7 +32,7 @@ StructuredBuffer<float4> rotation_buff;
 StructuredBuffer<float3> sh_buff;
 StructuredBuffer<float> opacity_buff;
 
-RWStructuredBuffer<float> color_buff;
+RWStructuredBuffer<float3> color_buff;
 RWStructuredBuffer<float4> conic_opacity_buff;
 RWStructuredBuffer<float4> screen_pos_extents_buff;
 RWStructuredBuffer<uint32_t> num_visible_gaussians_buff;
@@ -242,9 +242,7 @@ void main(uint32_t3 dtid : SV_DispatchThreadID, uint32_t group_index : SV_GroupI
         screen_pos_extents_buff[index] = screen_pos_extents;
         conic_opacity_buff[index] = conic_opacity;
 
-        color_buff[index * 3 + 0] = color.x;
-        color_buff[index * 3 + 1] = color.y;
-        color_buff[index * 3 + 2] = color.z;
+        color_buff[index] = color;
 
 #if ENABLE_BACKWARD
         clamped_buff[index] = (clamped.x << 0) | (clamped.y << 1) | (clamped.z << 2);

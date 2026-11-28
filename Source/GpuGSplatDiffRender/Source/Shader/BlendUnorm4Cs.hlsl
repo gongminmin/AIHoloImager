@@ -2,7 +2,6 @@
 //
 
 #include "ColorSpace.hlslh"
-#include "GSplatUtils.hlslh"
 
 static const uint32_t BlockDim = 16;
 
@@ -16,7 +15,7 @@ cbuffer param_cb
 Texture2D gsplat_image;
 
 #if FLOAT3_BUFFER_TARGET
-RWStructuredBuffer<float> rendered_image;
+RWStructuredBuffer<float3> rendered_image;
 #else
 #ifdef __spirv__
 [[vk::image_format("rgba8")]]
@@ -40,13 +39,13 @@ void main(uint32_t3 dtid : SV_DispatchThreadID)
 #if FLOAT3_BUFFER_TARGET
     gsplat.rgb = SRGBToLinear(gsplat.rgb);
     const uint32_t pixel_index = coord.y * width_height.x + coord.x;
-    const float3 bg_clr = from_bg_color ? bg_color : ReadFloat3(rendered_image, pixel_index);
+    const float3 bg_clr = from_bg_color ? bg_color : rendered_image[pixel_index];
 #else
     const float3 bg_clr = from_bg_color ? bg_color : SRGBToLinear(rendered_image[coord].rgb);
 #endif
     const float3 color = gsplat.rgb + gsplat.a * bg_clr;
 #if FLOAT3_BUFFER_TARGET
-    WriteFloat3(rendered_image, pixel_index, color);
+    rendered_image[pixel_index] = color;
 #else
     rendered_image[coord] = float4(LinearToSRGB(color), 1);
 #endif

@@ -8,7 +8,7 @@ globallycoherent RasterizerOrderedTexture2D<uint32_t> ppll_head;
 #ifdef __spirv__
 [[vk::binding(2)]]
 #endif
-RWStructuredBuffer<uint32_t> ppll;
+RWStructuredBuffer<uint32_t2> ppll;
 #ifdef __spirv__
 [[vk::binding(3)]]
 #endif
@@ -23,8 +23,7 @@ void main(uint32_t point_id : TEXCOORD0,
 
     uint32_t new_node;
     InterlockedAdd(ppll_counter[0], 1, new_node);
-    ppll[new_node * 2 + 0] = point_id;
-    ppll[new_node * 2 + 1] = curr_head;
+    ppll[new_node] = uint32_t2(point_id, curr_head);
 
     ppll_head[coord] = new_node;
 }
