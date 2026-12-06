@@ -111,7 +111,7 @@ function(CheckoutExternalLib)
     endif()
 
     if(DEFINED ARG_PREFIX_CHECKOUT_ERR)
-        set(${ARG_PREFIX_NEED_CHECKOUT} ${checkout_err} PARENT_SCOPE)
+        set(${ARG_PREFIX_CHECKOUT_ERR} ${checkout_err} PARENT_SCOPE)
     endif()
 endfunction()
 
