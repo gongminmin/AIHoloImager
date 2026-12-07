@@ -53,17 +53,6 @@ def ComposeMatrix(scale: torch.Tensor, rotation: torch.Tensor, translation: torc
     translation_mtx = TranslateMatrix(translation)
     return torch.matmul(torch.matmul(scale_mtx, rotation_mtx), translation_mtx)
 
-def IdentityMatrix():
-    r0 = torch.tensor([1, 0, 0, 0], dtype = torch.float32, device = "cuda")
-    r1 = torch.tensor([0, 1, 0, 0], dtype = torch.float32, device = "cuda")
-    r2 = torch.tensor([0, 0, 1, 0], dtype = torch.float32, device = "cuda")
-    r3 = torch.tensor([0, 0, 0, 1], dtype = torch.float32, device = "cuda")
-    ret = torch.stack([r0, r1, r2, r3])
-    return ret
-
-def NormalizeQuat(q: torch.Tensor):
-    return q / torch.sum(q ** 2) ** 0.5
-
 def MultiplyQuat(q1: torch.Tensor, q2: torch.Tensor) -> torch.Tensor:
     """
     Quaternion multiplication (Hamilton product).
@@ -280,10 +269,16 @@ class DiffOptimizer:
         rotation_best = rotation_opt.detach().clone()
         translation_best = translation_opt.detach().clone()
 
-        render_settings = RenderSettings()
-
         rots_bias = torch.tensor([1, 0, 0, 0], device = self.device).unsqueeze(0)
-        identity_mtx = IdentityMatrix()
+        identity_mtx = torch.eye(4, dtype = torch.float32, device = GeneralDevice())
+
+        render_settings = RenderSettings()
+        render_settings.image_width = int(resolution[0])
+        render_settings.image_height = int(resolution[1])
+        render_settings.sh_degree = gs_sh_degrees
+        render_settings.kernel_size = 0.1
+        render_settings.bg_color = (0, 0, 0)
+        render_settings.model_mtx = [x for row in identity_mtx.tolist() for x in row]
 
         loss_sum = 0.0
         n = 0
@@ -301,14 +296,8 @@ class DiffOptimizer:
             gs_transformed_rotations = MultiplyQuat(torch.nn.functional.normalize(gs_rotations + rots_bias), rotation_opt) - rots_bias
             gs_transformed_rotations = torch.cat([gs_transformed_rotations[..., 3 : 4], gs_transformed_rotations[..., 0 : 3]], dim = 1)
 
-            render_settings.image_width = int(resolution[0])
-            render_settings.image_height = int(resolution[1])
-            render_settings.sh_degree = gs_sh_degrees
-            render_settings.model_mtx = [x for row in identity_mtx.tolist() for x in row]
             render_settings.view_mtx = [x for row in view_mtxs[img_idx].tolist() for x in row]
             render_settings.proj_mtx = [x for row in proj_mtxs[img_idx].tolist() for x in row]
-            render_settings.kernel_size = 0.1
-            render_settings.bg_color = (0, 0, 0)
             render_settings.viewport = viewports[img_idx]
 
             color_opt = self.RenderGSplat(gs_transformed_positions, gs_transformed_scales, gs_transformed_rotations, gs_shs, gs_opacities,
@@ -329,7 +318,7 @@ class DiffOptimizer:
             scheduler.step(loss_val)
 
             with torch.no_grad():
-                rotation_opt[:] = NormalizeQuat(rotation_opt)
+                rotation_opt[:] = torch.nn.functional.normalize(rotation_opt, dim = -1)
 
             loss_sum += loss_val
             n += 1
